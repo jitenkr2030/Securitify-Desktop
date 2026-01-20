@@ -1,0 +1,41 @@
+{
+  "name": "securitify-localhub",
+  "version": "1.0.0",
+  "description": "India's First Offline-First Desktop Security Agency Platform",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "cd packages/server && npm run dev",
+    "dev:web": "cd apps/web && npm run dev",
+    "build": "npm run build:shared && npm run build:server && npm run build:web",
+    "build:shared": "cd packages/shared-types && npm run build",
+    "build:server": "cd packages/server && npm run build",
+    "build:web": "cd apps/web && npm run build",
+    "build:desktop": "cd apps/desktop && npm run build",
+    "build:mobile": "cd apps/mobile && npm run build",
+    "test": "npm run test:server && npm run test:web",
+    "test:server": "cd packages/server && npm run test",
+    "test:web": "cd apps/web && npm run test",
+    "db:generate": "cd packages/server && npm run db:generate",
+    "db:push": "cd packages/server && npm run db:push",
+    "db:migrate": "cd packages/server && npm run db:migrate",
+    "db:seed": "cd packages/server && npm run db:seed",
+    "lint": "eslint . --ext .ts,.tsx --fix",
+    "clean": "rm -rf node_modules packages/*/node_modules apps/*/node_modules packages/*/dist apps/*/dist"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.55.0",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Securitify",
+  "license": "MIT"
+}
