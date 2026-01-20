@@ -1,0 +1,1307 @@
+// ============================================
+// Securitify LocalHub Database Schema
+// ============================================
+// SQLite database optimized for embedded desktop use
+// Includes sync fields for offline-first operation
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Base Models with Sync Support
+// ============================================
+
+model Tenant {
+  id                String   @id @default(cuid())
+  name              String
+  domain            String?  @unique
+  subdomain         String?  @unique
+  status            String   @default("active")
+  plan              String   @default("basic")
+  country           String   @default("IN")
+  currency          String   @default("INR")
+  timezone          String   @default("Asia/Kolkata")
+  language          String   @default("en")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus        String   @default("SYNCED")
+  syncVersion       Int      @default(1)
+  lastSyncedAt      DateTime?
+  
+  users             User[]
+  settings          TenantSetting[]
+  geofences         Geofence[]
+  geofenceAlerts    GeofenceAlert[]
+  auditLogs         AuditLog[]
+  systemSettings    SystemSetting[]
+  psaraLicenses     PSARALicense[]
+  psaraTrainings    PSARATraining[]
+  psaraClientAgreements PSARAClientAgreement[]
+  psaraComplianceReports PSARAComplianceReport[]
+  devices           Device[]
+  
+  @@unique([domain, subdomain])
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String
+  name        String?
+  password    String?
+  role        String   @default("user")
+  status      String   @default("active")
+  lastLogin   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  guards      Guard[]
+  posts       Post[]
+  shifts      Shift[]
+  attendances Attendance[]
+  leaves      Leave[]
+  salaries    Salary[]
+  documents   Document[]
+  locations   Location[]
+  alerts      Alert[]
+  notifications Notification[]
+  incidents   Incident[]
+  sentMessages Message[] @relation("Sender")
+  receivedMessages Message[] @relation("Receiver")
+  announcements Announcement[]
+  healthRecords HealthRecord[]
+  safetyChecks SafetyCheck[]
+  auditLogs    AuditLog[]
+  reports     Report[]
+  
+  @@unique([email, tenantId])
+}
+
+model Device {
+  id            String   @id @default(cuid())
+  deviceId      String   @unique
+  deviceName    String
+  deviceType    String
+  osVersion     String?
+  appVersion    String?
+  fcmToken      String?
+  lastKnownIp   String?
+  status        String   @default("pending")
+  approvedAt    DateTime?
+  approvedBy    String?
+  lastSyncAt    DateTime?
+  batteryLevel  Int?
+  networkType   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus    String   @default("SYNCED")
+  syncVersion   Int      @default(1)
+  
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// Guard and Operations Models
+// ============================================
+
+model Guard {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String
+  email       String?
+  address     String?
+  photo       String?
+  status      String   @default("active")
+  salary      Float
+  hourlyRate  Float?
+  employeeId  String?
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  lastSyncedAt DateTime?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  posts       Post[]
+  shifts      Shift[]
+  attendances Attendance[]
+  leaves      Leave[]
+  salaries    Salary[]
+  documents   Document[]
+  locations   Location[]
+  alerts      Alert[]
+  notifications Notification[]
+  geofenceAlerts GeofenceAlert[]
+  incidents   Incident[]
+  sentMessages Message[] @relation("GuardSender")
+  receivedMessages Message[] @relation("GuardReceiver")
+  announcementReads AnnouncementRead[]
+  healthRecords HealthRecord[]
+  safetyChecks SafetyCheck[]
+  wellnessChecks WellnessCheck[]
+  psaraTrainingRecords PSARATrainingRecord[]
+  psaraDutyRegisters PSARADutyRegister[]
+  psaraWageRegisters PSARAWageRegister[]
+  
+  @@unique([phone, userId])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  name        String
+  address     String
+  latitude    Float
+  longitude   Float
+  description String?
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String?
+  guard       Guard?   @relation(fields: [guardId], references: [id])
+  
+  shifts      Shift[]
+  geofences   Geofence[]
+  safetyChecks SafetyCheck[]
+  psaraDutyRegisters PSARADutyRegister[]
+  
+  @@unique([name, userId])
+}
+
+model Shift {
+  id          String   @id @default(cuid())
+  name        String
+  startTime   DateTime
+  endTime     DateTime
+  status      String   @default("scheduled")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id])
+  
+  attendances Attendance[]
+  safetyChecks SafetyCheck[]
+}
+
+model Attendance {
+  id            String   @id @default(cuid())
+  checkInTime   DateTime?
+  checkOutTime  DateTime?
+  checkInLat    Float?
+  checkInLng    Float?
+  checkOutLat   Float?
+  checkOutLng   Float?
+  status        String   @default("pending")
+  verification  String   @default("gps")
+  notes         String?
+  selfieUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus    String   @default("SYNCED")
+  syncVersion   Int      @default(1)
+  deletedAt     DateTime?
+  deviceId      String?
+  
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  
+  guardId       String
+  guard         Guard    @relation(fields: [guardId], references: [id])
+  
+  shiftId       String
+  shift         Shift    @relation(fields: [shiftId], references: [id])
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  latitude    Float
+  longitude   Float
+  timestamp   DateTime @default(now())
+  speed       Float?
+  direction   Float?
+  accuracy    Float?
+  altitude    Float?
+  battery     Float?
+  createdAt   DateTime @default(now())
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deviceId    String?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  alerts      Alert[]
+}
+
+// ============================================
+// Geofencing and Alerts
+// ============================================
+
+model Geofence {
+  id          String   @id @default(cuid())
+  name        String
+  latitude    Float
+  longitude   Float
+  radius      Float
+  isActive    Boolean  @default(true)
+  alertTypes  String
+  schedule    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  alerts      Alert[]
+  geofenceAlerts GeofenceAlert[]
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  type        String
+  message     String
+  severity    String   @default("medium")
+  status      String   @default("active")
+  latitude    Float?
+  longitude   Float?
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id], onDelete: Cascade)
+  
+  locationId  String?
+  location    Location? @relation(fields: [locationId], references: [id])
+  
+  geofenceId  String?
+  geofence    Geofence? @relation(fields: [geofenceId], references: [id])
+}
+
+model GeofenceAlert {
+  id          String   @id @default(cuid())
+  type        String
+  message     String
+  severity    String   @default("medium")
+  latitude    Float
+  longitude   Float
+  isResolved  Boolean  @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  timestamp   DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  geofenceId  String
+  geofence    Geofence @relation(fields: [geofenceId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// Incidents and Notifications
+// ============================================
+
+model Incident {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  type        String
+  severity    String   @default("medium")
+  status      String   @default("reported")
+  location    String?
+  latitude    Float?
+  longitude   Float?
+  occurredAt  DateTime @default(now())
+  reportedAt  DateTime @default(now())
+  resolvedAt  DateTime?
+  resolution  String?
+  actionTaken String?
+  witnesses   String?
+  evidence    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  incidentReports IncidentReport[]
+  notifications  Notification[]
+}
+
+model IncidentReport {
+  id          String   @id @default(cuid())
+  reportType  String
+  content     String
+  attachments String?
+  reportedBy  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  incidentId  String
+  incident    Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  title       String
+  message     String
+  type        String
+  priority    String   @default("medium")
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  guardId     String?
+  guard       Guard?   @relation(fields: [guardId], references: [id])
+  
+  incidentId  String?
+  incident    Incident? @relation(fields: [incidentId], references: [id])
+}
+
+// ============================================
+// Leave and Documents
+// ============================================
+
+model Leave {
+  id              String   @id @default(cuid())
+  startDate       DateTime
+  endDate         DateTime
+  reason          String
+  status          String   @default("pending")
+  leaveType       String   @default("casual")
+  days            Int      @default(1)
+  rejectionReason String?
+  attachment      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus      String   @default("SYNCED")
+  syncVersion     Int      @default(1)
+  deletedAt       DateTime?
+  
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  
+  guardId         String
+  guard           Guard    @relation(fields: [guardId], references: [id])
+  
+  approvedById    String?
+  approvedBy      User?    @relation("ApprovedLeave", fields: [approvedById], references: [id])
+}
+
+model Salary {
+  id          String   @id @default(cuid())
+  month       String
+  year        Int
+  baseSalary  Float
+  overtime    Float    @default(0)
+  deductions  Float    @default(0)
+  netSalary   Float
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  type        String
+  name        String
+  fileUrl     String
+  status      String   @default("pending")
+  expiryDate  DateTime?
+  rejectionReason String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+}
+
+// ============================================
+// Health and Safety
+// ============================================
+
+model HealthRecord {
+  id          String   @id @default(cuid())
+  type        String
+  description String
+  severity    String   @default("low")
+  status      String   @default("reported")
+  reportedAt  DateTime @default(now())
+  resolvedAt  DateTime?
+  resolution  String?
+  actionTaken String?
+  vitals      String?
+  symptoms    String?
+  treatment   String?
+  followUpRequired Boolean @default(false)
+  followUpDate DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  healthReports HealthReport[]
+}
+
+model HealthReport {
+  id          String   @id @default(cuid())
+  reportType  String
+  content     String
+  attachments String?
+  reportedBy  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  healthRecordId String
+  healthRecord   HealthRecord @relation(fields: [healthRecordId], references: [id], onDelete: Cascade)
+}
+
+model SafetyCheck {
+  id          String   @id @default(cuid())
+  type        String
+  status      String   @default("pending")
+  score       Float?
+  issues      String?
+  recommendations String?
+  checkedAt   DateTime @default(now())
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  shiftId     String?
+  shift       Shift?   @relation(fields: [shiftId], references: [id])
+  
+  postId      String?
+  post        Post?    @relation(fields: [postId], references: [id])
+}
+
+model WellnessCheck {
+  id          String   @id @default(cuid())
+  mood        String
+  energy      String
+  stress      String
+  sleep       String
+  notes       String?
+  createdAt   DateTime @default(now())
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+}
+
+// ============================================
+// Communication
+// ============================================
+
+model Message {
+  id          String   @id @default(cuid())
+  content     String
+  type        String   @default("text")
+  status      String   @default("sent")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  senderId    String
+  sender      User     @relation("Sender", fields: [senderId], references: [id])
+  
+  receiverId  String
+  receiver    User     @relation("Receiver", fields: [receiverId], references: [id])
+  
+  guardSenderId String?
+  guardSender   Guard?  @relation("GuardSender", fields: [guardSenderId], references: [id])
+  
+  guardReceiverId String?
+  guardReceiver   Guard? @relation("GuardReceiver", fields: [guardReceiverId], references: [id])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  type        String   @default("general")
+  priority    String   @default("medium")
+  status      String   @default("active")
+  scheduledAt DateTime?
+  expiresAt   DateTime?
+  attachments String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  deletedAt   DateTime?
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  announcementReads AnnouncementRead[]
+}
+
+model AnnouncementRead {
+  id            String   @id @default(cuid())
+  readAt        DateTime @default(now())
+  
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  
+  guardId       String
+  guard         Guard    @relation(fields: [guardId], references: [id])
+  
+  @@unique([announcementId, guardId])
+}
+
+// ============================================
+// PSARA Compliance (India)
+// ============================================
+
+model PSARALicense {
+  id              String   @id @default(cuid())
+  licenseNumber   String
+  state           String
+  licenseType     String
+  issuedDate      DateTime
+  expiryDate      DateTime
+  status          String   @default("active")
+  renewalReminder Int      @default(30)
+  documentUrl     String?
+  authority       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus      String   @default("SYNCED")
+  syncVersion     Int      @default(1)
+  
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([licenseNumber, state, tenantId])
+}
+
+model PSARATraining {
+  id            String   @id @default(cuid())
+  title         String
+  description   String?
+  trainingType  String
+  duration      Int
+  validFor      Int
+  provider      String
+  certificate   String?
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus    String   @default("SYNCED")
+  syncVersion   Int      @default(1)
+  
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  trainingRecords PSARATrainingRecord[]
+}
+
+model PSARATrainingRecord {
+  id              String   @id @default(cuid())
+  completionDate  DateTime
+  expiryDate      DateTime
+  score           Float?
+  certificateUrl  String?
+  status          String   @default("completed")
+  instructor      String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus      String   @default("SYNCED")
+  syncVersion     Int      @default(1)
+  
+  guardId         String
+  guard           Guard    @relation(fields: [guardId], references: [id])
+  
+  trainingId      String
+  training        PSARATraining @relation(fields: [trainingId], references: [id])
+  
+  @@unique([guardId, trainingId])
+}
+
+model PSARADutyRegister {
+  id          String   @id @default(cuid())
+  date        DateTime
+  shiftType   String
+  startTime   DateTime
+  endTime     DateTime
+  location    String
+  dutyType    String
+  supervisor  String?
+  remarks     String?
+  status      String   @default("scheduled")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id])
+  
+  @@unique([guardId, date, shiftType])
+}
+
+model PSARAWageRegister {
+  id            String   @id @default(cuid())
+  month         String
+  year          Int
+  basicWages    Float
+  overtimeHours Int      @default(0)
+  overtimeWages Float    @default(0)
+  deductions    Float    @default(0)
+  netWages      Float
+  paymentDate   DateTime?
+  paymentMode   String
+  utrNumber     String?
+  status        String   @default("pending")
+  remarks       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus    String   @default("SYNCED")
+  syncVersion   Int      @default(1)
+  
+  guardId       String
+  guard         Guard    @relation(fields: [guardId], references: [id])
+  
+  @@unique([guardId, month, year])
+}
+
+model PSARAClientAgreement {
+  id                String   @id @default(cuid())
+  agreementNumber   String
+  clientName        String
+  clientAddress     String?
+  clientContact     String?
+  startDate         DateTime
+  endDate           DateTime
+  agreementType     String
+  services          String
+  terms             String?
+  value             Float?
+  renewalReminder   Int      @default(30)
+  status            String   @default("active")
+  documentUrl       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus        String   @default("SYNCED")
+  syncVersion       Int      @default(1)
+  
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([agreementNumber, tenantId])
+}
+
+model PSARAComplianceReport {
+  id                String   @id @default(cuid())
+  reportType        String
+  period            String
+  generatedAt       DateTime @default(now())
+  generatedBy       String
+  data              String
+  status            String   @default("generated")
+  submissionDate    DateTime?
+  approvalDate      DateTime?
+  remarks           String?
+  filePath          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus        String   @default("SYNCED")
+  syncVersion       Int      @default(1)
+  
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([reportType, period, tenantId])
+}
+
+// ============================================
+// Audit and System
+// ============================================
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String
+  entityType  String
+  entityId    String?
+  changes     String?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String
+  value       String
+  description String?
+  category    String
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  tenantId    String?
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id])
+  
+  @@unique([key, tenantId])
+}
+
+model TenantSetting {
+  id          String   @id @default(cuid())
+  key         String
+  value       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([tenantId, key])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  description String?
+  config      String
+  schedule    String?
+  format      String   @default("pdf")
+  isActive    Boolean  @default(true)
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  reportRuns  ReportRun[]
+}
+
+model ReportRun {
+  id          String   @id @default(cuid())
+  status      String   @default("pending")
+  filePath    String?
+  fileSize    Int?
+  error       String?
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  
+  reportId    String
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// Phase 7: Advanced Reporting Engine
+// ============================================
+
+model ReportTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        String   @default("custom")
+  category    String   @default("general")
+  config      String   // JSON configuration for columns, filters, groups
+  format      String   @default("pdf")
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  scheduledReports ScheduledReport[]
+  reportExports    ReportExport[]
+  
+  @@unique([name, tenantId])
+}
+
+model ScheduledReport {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  cronExpression  String   // e.g., "0 9 * * 1" for every Monday at 9 AM
+  timezone        String   @default("Asia/Kolkata")
+  recipients      String   // JSON array of email addresses
+  subject         String?
+  body            String?
+  isActive        Boolean  @default(true)
+  lastRunAt       DateTime?
+  nextRunAt       DateTime?
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus      String   @default("SYNCED")
+  syncVersion     Int      @default(1)
+  
+  templateId      String
+  template        ReportTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id])
+  
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  scheduledReportLogs ScheduledReportLog[]
+}
+
+model ScheduledReportLog {
+  id            String   @id @default(cuid())
+  status        String   @default("pending")
+  startedAt     DateTime @default(now())
+  completedAt   DateTime?
+  filePath      String?
+  fileSize      Int?
+  recipients    String?
+  error         String?
+  log           String?
+  
+  scheduledReportId String
+  scheduledReport   ScheduledReport @relation(fields: [scheduledReportId], references: [id], onDelete: Cascade)
+}
+
+model ReportExport {
+  id          String   @id @default(cuid())
+  format      String   @default("pdf")
+  status      String   @default("pending")
+  filePath    String?
+  fileSize    Int?
+  filters     String?  // JSON filter criteria
+  dateRange   String?  // JSON { start, end }
+  recordCount Int?
+  error       String?
+  requestedAt DateTime @default(now())
+  completedAt DateTime?
+  
+  templateId  String
+  template    ReportTemplate @relation(fields: [templateId], references: [id])
+  
+  userId      String
+  user        User    @relation(fields: [userId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// Phase 7: Map Visualization & Patrol Routes
+// ============================================
+
+model PatrolRoute {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        String   @default("patrol")
+  status      String   @default("active")
+  color       String   @default("#3B82F6")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  checkpoints PatrolCheckpoint[]
+  routeAssignments RouteAssignment[]
+  
+  @@unique([name, tenantId])
+}
+
+model PatrolCheckpoint {
+  id          String   @id @default(cuid())
+  name        String?
+  latitude    Float
+  longitude   Float
+  order       Int
+  instructions String?
+  estimatedTime Int?   // in minutes
+  type        String   @default("checkpoint") // checkpoint, rest_point, hazard, entry, exit
+  
+  routeId     String
+  route       PatrolRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  
+  @@index([routeId, order])
+}
+
+model RouteAssignment {
+  id          String   @id @default(cuid())
+  date        DateTime
+  startTime   DateTime?
+  endTime     DateTime?
+  status      String   @default("scheduled")
+  notes       String?
+  assignedAt  DateTime @default(now())
+  
+  routeId     String
+  route       PatrolRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id])
+  
+  @@unique([routeId, guardId, date])
+}
+
+model GuardLocationHistory {
+  id          String   @id @default(cuid())
+  latitude    Float
+  longitude   Float
+  accuracy    Float?
+  speed       Float?
+  heading     Float?
+  altitude    Float?
+  battery     Float?
+  networkType String?
+  timestamp   DateTime @default(now())
+  
+  guardId     String
+  guard       Guard    @relation(fields: [guardId], references: [id], onDelete: Cascade)
+  
+  assignmentId String? // Link to route assignment if applicable
+  
+  @@index([guardId, timestamp])
+  @@index([timestamp])
+}
+
+// ============================================
+// Phase 7: Analytics Dashboard
+// ============================================
+
+model DashboardWidget {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // chart, metric, table, map, list
+  config      String   // JSON widget configuration
+  position    String   // JSON { x, y, w, h }
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  refreshInterval Int? // in seconds
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  dashboardId String?
+  dashboard   Dashboard? @relation(fields: [dashboardId], references: [id])
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Dashboard {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        String   @default("custom") // custom, default, analytics, operations
+  isDefault   Boolean  @default(false)
+  isPublic    Boolean  @default(false)
+  shareWith   String?  // JSON array of user IDs or roles
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Sync fields
+  syncStatus  String   @default("SYNCED")
+  syncVersion Int      @default(1)
+  
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  widgets     DashboardWidget[]
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([name, tenantId])
+}
+
+// ============================================
+// Phase 7: Multi-Tenant Billing (Simplified)
+// ============================================
+
+model BillingPlan {
+  id              String   @id @default(cuid())
+  name            String
+  code            String   @unique
+  description     String?
+  monthlyPrice    Float
+  yearlyPrice     Float
+  maxUsers        Int
+  maxGuards       Int
+  maxStorage      Int      // in GB
+  features        String   // JSON array of features
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  tenantSubscriptions TenantSubscription[]
+}
+
+model TenantSubscription {
+  id              String   @id @default(cuid())
+  planId          String
+  plan            BillingPlan @relation(fields: [planId], references: [id])
+  status          String   @default("active") // active, paused, cancelled, expired
+  billingCycle    String   @default("monthly") // monthly, yearly
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  tenantId        String   @unique
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  usageRecords    UsageRecord[]
+}
+
+model UsageRecord {
+  id              String   @id @default(cuid())
+  metric          String   // api_calls, storage, reports, etc.
+  quantity        Float
+  period          String   // e.g., "2024-01"
+  recordedAt      DateTime @default(now())
+  
+  subscriptionId  String
+  subscription    TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  
+  @@unique([subscriptionId, metric, period])
+}
+
+// ============================================
+// Sync Queue (Core for Offline-First)
+// ============================================
+
+model SyncQueue {
+  id            String   @id @default(cuid())
+  entityType    String
+  entityId      String
+  operation     String
+  payload       String
+  sourceDeviceId String?
+  status        String   @default("PENDING")
+  attempts      Int      @default(0)
+  lastAttemptAt DateTime?
+  error         String?
+  createdAt     DateTime @default(now())
+  priority      Int      @default(0)
+  
+  @@index([entityType, entityId])
+  @@index([status, priority])
+  @@index([createdAt])
+}

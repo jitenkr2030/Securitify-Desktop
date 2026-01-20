@@ -1,41 +1,55 @@
 {
-  "name": "securitify-localhub",
+  "name": "securitify-monorepo",
   "version": "1.0.0",
-  "description": "India's First Offline-First Desktop Security Agency Platform",
+  "description": "Securitify Platform - India's First Offline-First Desktop Security Agency Platform",
   "private": true,
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "securitify-desktop",
+    "securitify-mobile",
+    "securitify-server",
+    "securitify-web",
+    "securitify-shared"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
-    "dev:server": "cd packages/server && npm run dev",
-    "dev:web": "cd apps/web && npm run dev",
-    "build": "npm run build:shared && npm run build:server && npm run build:web",
-    "build:shared": "cd packages/shared-types && npm run build",
-    "build:server": "cd packages/server && npm run build",
-    "build:web": "cd apps/web && npm run build",
-    "build:desktop": "cd apps/desktop && npm run build",
-    "build:mobile": "cd apps/mobile && npm run build",
-    "test": "npm run test:server && npm run test:web",
-    "test:server": "cd packages/server && npm run test",
-    "test:web": "cd apps/web && npm run test",
-    "db:generate": "cd packages/server && npm run db:generate",
-    "db:push": "cd packages/server && npm run db:push",
-    "db:migrate": "cd packages/server && npm run db:migrate",
-    "db:seed": "cd packages/server && npm run db:seed",
-    "lint": "eslint . --ext .ts,.tsx --fix",
-    "clean": "rm -rf node_modules packages/*/node_modules apps/*/node_modules packages/*/dist apps/*/dist"
+    "dev": "concurrently \"npm run dev:desktop\" \"npm run dev:mobile\" \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:desktop": "npm run dev --workspace=securitify-desktop",
+    "dev:mobile": "npm run dev --workspace=securitify-mobile",
+    "dev:server": "npm run dev --workspace=securitify-server",
+    "dev:web": "npm run dev --workspace=securitify-web",
+    "build": "npm run build --workspaces",
+    "build:shared": "npm run build --workspace=securitify-shared",
+    "build:server": "npm run build --workspace=securitify-server",
+    "build:desktop": "npm run build --workspace=securitify-desktop",
+    "build:mobile": "npm run build --workspace=securitify-mobile",
+    "build:web": "npm run build --workspace=securitify-web",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "clean": "rm -rf node_modules securitify-*/node_modules securitify-*/dist",
+    "db:generate": "npm run db:generate --workspace=securitify-server",
+    "db:push": "npm run db:push --workspace=securitify-server",
+    "db:migrate": "npm run db:migrate --workspace=securitify-server",
+    "db:seed": "npm run db:seed --workspace=securitify-server",
+    "db:studio": "npm run db:studio --workspace=securitify-server",
+    "typecheck": "npm run typecheck --workspaces"
   },
   "devDependencies": {
-    "@types/node": "^20.10.0",
-    "concurrently": "^8.2.2",
-    "eslint": "^8.55.0",
-    "typescript": "^5.3.0"
+    "concurrently": "^8.2.2"
   },
   "engines": {
     "node": ">=18.0.0"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jitenkr2030/securitify.git"
+  },
+  "keywords": [
+    "security",
+    "guard-management",
+    "offline-first",
+    "electron",
+    "react-native",
+    "monorepo"
+  ],
   "author": "Securitify",
   "license": "MIT"
 }

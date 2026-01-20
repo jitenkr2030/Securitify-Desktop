@@ -1,0 +1,949 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Securitify LocalHub API",
+    "version": "1.0.0",
+    "description": "API documentation for Securitify LocalHub - Offline-First Security Agency Platform",
+    "contact": {
+      "name": "Securitify Support",
+      "email": "support@securitify.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/api/v1",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    { "name": "Authentication", "description": "User authentication and authorization" },
+    { "name": "Guards", "description": "Security personnel management" },
+    { "name": "Shifts", "description": "Shift scheduling and management" },
+    { "name": "Attendance", "description": "Check-in and check-out tracking" },
+    { "name": "Incidents", "description": "Incident reporting and management" },
+    { "name": "Alerts", "description": "Security alerts management" },
+    { "name": "Locations", "description": "Secured locations management" },
+    { "name": "Reports", "description": "Operational reports" },
+    { "name": "Dashboard", "description": "Dashboard statistics" },
+    { "name": "Sync", "description": "Offline synchronization" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "description": "Creates a new user account with the provided information",
+        "operationId": "registerUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login user",
+        "description": "Authenticates a user and returns JWT tokens",
+        "operationId": "loginUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get current user profile",
+        "description": "Returns the profile of the currently authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "getProfile",
+        "responses": {
+          "200": {
+            "description": "Profile retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Authentication"],
+        "summary": "Update user profile",
+        "description": "Updates the profile of the currently authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "updateProfile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guards": {
+      "get": {
+        "tags": ["Guards"],
+        "summary": "List all guards",
+        "description": "Returns a paginated list of all guards with optional filtering",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "listGuards",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["active", "inactive", "on_leave", "suspended"] }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Guards list retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardsListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Guards"],
+        "summary": "Create a new guard",
+        "description": "Creates a new guard account and user profile",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "createGuard",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGuardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Guard created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateGuardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guards/{id}": {
+      "get": {
+        "tags": ["Guards"],
+        "summary": "Get guard by ID",
+        "description": "Returns detailed information about a specific guard",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "getGuard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Guard details retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Guards"],
+        "summary": "Update guard",
+        "description": "Updates information for a specific guard",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "updateGuard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGuardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guard updated successfully"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Guards"],
+        "summary": "Delete guard",
+        "description": "Soft deletes a guard account",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "deleteGuard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Guard deleted successfully"
+          }
+        }
+      }
+    },
+    "/incidents": {
+      "get": {
+        "tags": ["Incidents"],
+        "summary": "List all incidents",
+        "description": "Returns a paginated list of incidents with optional filtering",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "listIncidents",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["open", "investigating", "resolved", "closed"] }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["theft", "vandalism", "assault", "suspicious", "accident", "other"] }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["low", "medium", "high", "critical"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incidents list retrieved successfully"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Incidents"],
+        "summary": "Create an incident",
+        "description": "Reports a new security incident",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "createIncident",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Incident created successfully"
+          }
+        }
+      }
+    },
+    "/incidents/{id}": {
+      "get": {
+        "tags": ["Incidents"],
+        "summary": "Get incident by ID",
+        "description": "Returns detailed information about a specific incident",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "getIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident details retrieved successfully"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Incidents"],
+        "summary": "Update incident",
+        "description": "Updates the status or details of an incident",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "updateIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Incident updated successfully"
+          }
+        }
+      }
+    },
+    "/shifts": {
+      "get": {
+        "tags": ["Shifts"],
+        "summary": "List all shifts",
+        "description": "Returns a paginated list of shifts with optional filtering",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "listShifts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["scheduled", "in_progress", "completed", "cancelled"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shifts list retrieved successfully"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Shifts"],
+        "summary": "Create a shift",
+        "description": "Schedules a new shift for a guard",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "createShift",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Shift created successfully"
+          }
+        }
+      }
+    },
+    "/alerts": {
+      "get": {
+        "tags": ["Alerts"],
+        "summary": "List all alerts",
+        "description": "Returns a paginated list of alerts with optional filtering",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "listAlerts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["low", "medium", "high", "critical"] }
+          },
+          {
+            "name": "acknowledged",
+            "in": "query",
+            "schema": { "type": "boolean" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts list retrieved successfully"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Alerts"],
+        "summary": "Create an alert",
+        "description": "Creates a new security alert",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "createAlert",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAlertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Alert created successfully"
+          }
+        }
+      }
+    },
+    "/alerts/{id}/acknowledge": {
+      "post": {
+        "tags": ["Alerts"],
+        "summary": "Acknowledge alert",
+        "description": "Marks an alert as acknowledged by the current user",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "acknowledgeAlert",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alert acknowledged successfully"
+          }
+        }
+      }
+    },
+    "/dashboard/stats": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Get dashboard statistics",
+        "description": "Returns aggregated statistics for the dashboard",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "getDashboardStats",
+        "responses": {
+          "200": {
+            "description": "Dashboard statistics retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync/status": {
+      "get": {
+        "tags": ["Sync"],
+        "summary": "Get sync status",
+        "description": "Returns the synchronization status for offline clients",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "getSyncStatus",
+        "responses": {
+          "200": {
+            "description": "Sync status retrieved successfully"
+          }
+        }
+      }
+    },
+    "/sync/pull": {
+      "post": {
+        "tags": ["Sync"],
+        "summary": "Pull changes",
+        "description": "Fetches pending changes from the server for offline clients",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "pullChanges",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lastSyncTimestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changes pulled successfully"
+          }
+        }
+      }
+    },
+    "/sync/push": {
+      "post": {
+        "tags": ["Sync"],
+        "summary": "Push changes",
+        "description": "Pushes local changes to the server for offline clients",
+        "security": [{ "bearerAuth": [] }],
+        "operationId": "pushChanges",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": { "type": "string" },
+                        "entity": { "type": "string" },
+                        "data": { "type": "object" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changes pushed successfully"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password", "firstName", "lastName"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8 },
+          "firstName": { "type": "string", "minLength": 1 },
+          "lastName": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "enum": ["admin", "dispatcher", "guard", "supervisor"], "default": "guard" },
+          "phone": { "type": "string" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "user": { "$ref": "#/components/schemas/UserProfile" },
+              "tokens": {
+                "type": "object",
+                "properties": {
+                  "accessToken": { "type": "string" },
+                  "refreshToken": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "role": { "type": "string", "enum": ["admin", "dispatcher", "guard", "supervisor"] },
+          "status": { "type": "string", "enum": ["active", "inactive", "on_leave", "suspended"] },
+          "phone": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "phone": { "type": "string" }
+        }
+      },
+      "CreateGuardRequest": {
+        "type": "object",
+        "required": ["email", "password", "firstName", "lastName"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8 },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "phone": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "inactive", "on_leave", "suspended"], "default": "active" },
+          "assignedLocationId": { "type": "string" }
+        }
+      },
+      "CreateGuardResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "guard": { "$ref": "#/components/schemas/GuardDetail" },
+              "user": { "$ref": "#/components/schemas/UserProfile" }
+            }
+          }
+        }
+      },
+      "GuardDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "inactive", "on_leave", "suspended"] },
+          "assignedLocationId": { "type": "string" },
+          "certificationExpiry": { "type": "string", "format": "date" },
+          "hireDate": { "type": "string", "format": "date" },
+          "user": { "$ref": "#/components/schemas/UserProfile" }
+        }
+      },
+      "UpdateGuardRequest": {
+        "type": "object",
+        "properties": {
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "phone": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "inactive", "on_leave", "suspended"] },
+          "assignedLocationId": { "type": "string" },
+          "certificationExpiry": { "type": "string", "format": "date" }
+        }
+      },
+      "GuardsListResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "guards": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/GuardDetail" }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": { "type": "integer" },
+                  "limit": { "type": "integer" },
+                  "total": { "type": "integer" },
+                  "pages": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CreateIncidentRequest": {
+        "type": "object",
+        "required": ["type", "title", "description", "severity"],
+        "properties": {
+          "type": { "type": "string", "enum": ["theft", "vandalism", "assault", "suspicious", "accident", "other"] },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+          "location": { "type": "string" },
+          "coordinates": {
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" }
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "UpdateIncidentRequest": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["open", "investigating", "resolved", "closed"] },
+          "notes": { "type": "string" },
+          "assignedToId": { "type": "string" }
+        }
+      },
+      "CreateShiftRequest": {
+        "type": "object",
+        "required": ["guardId", "locationId", "date", "startTime", "endTime"],
+        "properties": {
+          "guardId": { "type": "string" },
+          "locationId": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "startTime": { "type": "string" },
+          "endTime": { "type": "string" },
+          "type": { "type": "string", "enum": ["day", "night", "swing"], "default": "day" }
+        }
+      },
+      "CreateAlertRequest": {
+        "type": "object",
+        "required": ["type", "severity", "title", "message"],
+        "properties": {
+          "type": { "type": "string", "enum": ["security", "system", "maintenance", "access"] },
+          "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+          "title": { "type": "string" },
+          "message": { "type": "string" },
+          "locationId": { "type": "string" },
+          "relatedEntityType": { "type": "string" },
+          "relatedEntityId": { "type": "string" }
+        }
+      },
+      "DashboardStats": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "totalGuards": { "type": "integer" },
+              "activeGuards": { "type": "integer" },
+              "todayShifts": { "type": "integer" },
+              "pendingAlerts": { "type": "integer" },
+              "openIncidents": { "type": "integer" },
+              "resolvedToday": { "type": "integer" },
+              "incidentsByType": { "type": "object" },
+              "incidentsBySeverity": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "ValidationError": {
+        "description": "Validation error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean", "example": false },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string", "example": "VALIDATION_ERROR" },
+                    "message": { "type": "string" },
+                    "details": { "type": "array" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean", "example": false },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string", "example": "UNAUTHORIZED" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean", "example": false },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string", "example": "NOT_FOUND" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
