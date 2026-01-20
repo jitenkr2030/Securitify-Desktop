@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: securitify-server
+  namespace: securitify
+  labels:
+    app: securitify-server
+  annotations:
+    description: "Securitify LocalHub API Server"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      protocol: TCP
+  selector:
+    app: securitify-server
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: securitify-server-internal
+  namespace: securitify
+  labels:
+    app: securitify-server
+  annotations:
+    description: "Internal service for server-to-server communication"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      protocol: TCP
+    - name: socket
+      port: 3001
+      targetPort: 3001
+      protocol: TCP
+  selector:
+    app: securitify-server
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: securitify-server-external
+  namespace: securitify
+  labels:
+    app: securitify-server
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+    description: "External load balancer for mobile and desktop clients"
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      protocol: TCP
+    - name: socket
+      port: 3001
+      targetPort: 3001
+      protocol: TCP
+  selector:
+    app: securitify-server

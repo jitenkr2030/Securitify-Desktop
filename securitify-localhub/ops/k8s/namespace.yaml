@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: securitify
+  labels:
+    app: securitify-localhub
+    environment: production
+    managed-by: kubernetes
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: securitify-monitoring
+  labels:
+    app: securitify-monitoring
+    environment: production

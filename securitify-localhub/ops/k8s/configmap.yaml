@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: securitify-server-config
+  namespace: securitify
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  HOST: "0.0.0.0"
+  CORS_ORIGIN: "*"
+  LOG_LEVEL: "info"
+  DATABASE_URL: "postgresql://user:password@postgres:5432/securitify?schema=public"
+  REDIS_URL: "redis://redis:6379"
+  SESSION_SECRET: "${SESSION_SECRET}"
+  JWT_SECRET: "${JWT_SECRET}"
+  JWT_EXPIRATION: "24h"
+  FILE_UPLOAD_LIMIT: "10485760"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX_REQUESTS: "1000"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: securitify-redis-config
+  namespace: securitify
+data:
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: "${REDIS_PASSWORD}"
+  REDIS_DB: "0"
+  REDIS_MAX_RETRIES: "3"
+  REDIS_CONNECT_TIMEOUT: "10000"
+  REDIS_COMMAND_TIMEOUT: "5000"

@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: securitify-server
+  namespace: securitify
+  labels:
+    app: securitify-server
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: securitify-server-role
+  namespace: securitify
+  labels:
+    app: securitify-server
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: securitify-server-rolebinding
+  namespace: securitify
+  labels:
+    app: securitify-server
+subjects:
+  - kind: ServiceAccount
+    name: securitify-server
+    namespace: securitify
+roleRef:
+  kind: Role
+  name: securitify-server-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: securitify-server-clusterrole
+  labels:
+    app: securitify-server
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "services", "endpoints"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: securitify-server-clusterrolebinding
+  labels:
+    app: securitify-server
+subjects:
+  - kind: ServiceAccount
+    name: securitify-server
+    namespace: securitify
+roleRef:
+  kind: ClusterRole
+  name: securitify-server-clusterrole
+  apiGroup: rbac.authorization.k8s.io

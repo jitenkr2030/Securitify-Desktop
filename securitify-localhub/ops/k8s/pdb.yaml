@@ -1,0 +1,25 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: securitify-server-pdb
+  namespace: securitify
+  labels:
+    app: securitify-server
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: securitify-server
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: securitify-worker-pdb
+  namespace: securitify
+  labels:
+    app: securitify-worker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: securitify-worker
